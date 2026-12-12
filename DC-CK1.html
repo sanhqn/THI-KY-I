@@ -50,7 +50,7 @@ input[type=text]{padding:8px;border:1px solid var(--bd);border-radius:6px;backgr
 // ====== CẤU HÌNH ======
 const N_MC=10, N_TF=2, N_SA=3;
 const N_TL=2, TL_POINTS=2; // số câu tự luận bốc cho mỗi đề, điểm tối đa mỗi câu (đặt N_TL=0 để tắt phần tự luận)
-const SUBMIT_URL=""; // (tuỳ chọn) dán URL Google Apps Script Web App để nhận điểm vào Google Sheet
+const SUBMIT_URL="https://script.google.com/macros/s/AKfycbxKVZnMC30iDFZWYoieAPoJJy4G22d-oRoVhKNqT_X0G82LXX9p6SIcbJyi4JN7Bz5H/exec"; // (tuỳ chọn) dán URL Google Apps Script Web App để nhận điểm vào Google Sheet
 
 // ====== NGÂN HÀNG CÂU HỎI (công thức viết bằng LaTeX, đặt giữa dấu $...$) ======
 // Trắc nghiệm: q = đề, o = 4 phương án, a = chỉ số đáp án đúng (0-3), img = hình (tuỳ chọn)
@@ -722,8 +722,8 @@ let E=null;
 let TLIMG=[];
 const esc=x=>String(x).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
 const vi=x=>String(x).replace(".",",");
-const shrink=f=>new Promise((ok,no)=>{const r=new FileReader();r.onerror=no;r.onload=()=>{const im=new Image();im.onerror=no;im.onload=()=>{const k=Math.min(1,1400/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);ok(c.toDataURL("image/jpeg",0.8))};im.src=r.result};r.readAsDataURL(f)});
-async function addImgs(i,inp){for(const f of inp.files){if(TLIMG[i].length>=4){alert("Tối đa 4 ảnh cho mỗi câu.");break}try{TLIMG[i].push(await shrink(f))}catch(e){alert("Không đọc được ảnh "+f.name)}}inp.value="";showPrev(i)}
+const shrink=f=>new Promise((ok,no)=>{const r=new FileReader();r.onerror=no;r.onload=()=>{const im=new Image();im.onerror=no;im.onload=()=>{const k=Math.min(1,1800/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);ok(c.toDataURL("image/jpeg",0.85))};im.src=r.result};r.readAsDataURL(f)});
+async function addImgs(i,inp){const f=inp.files[0];if(f){if(inp.files.length>1)alert("Mỗi câu chỉ nhận 1 ảnh, hệ thống lấy ảnh đầu tiên bạn chọn.");try{TLIMG[i]=[await shrink(f)]}catch(e){alert("Không đọc được ảnh "+f.name)}}inp.value="";showPrev(i)}
 function showPrev(i){$("tlp"+i).innerHTML=TLIMG[i].map((d,k)=>`<span class="th"><img src="${d}" alt=""><button type="button" onclick="TLIMG[${i}].splice(${k},1);showPrev(${i})">×</button></span>`).join("")}
 async function lookup(id){
   const o=$("tlres");if(!SUBMIT_URL){o.textContent="Chưa cấu hình máy chủ chấm.";return}
@@ -765,8 +765,8 @@ function startExam(){
     h+=`<div class="c"><b>Câu ${i+1}.</b> ${s.q}${im(s)}<p><input type="text" id="sa${i}" placeholder="Đáp số" inputmode="decimal"></p></div>`;
   });
   if(tl.length){
-    h+='<h2>Phần IV. Tự luận (viết lời giải ra giấy, chụp ảnh rồi tải lên)</h2>';
-    tl.forEach((t,i)=>{h+=`<div class="c"><b>Câu ${i+1}.</b> (${TL_POINTS} điểm) ${t.q}${im(t)}<p><label class="up">📷 Chọn ảnh bài làm (tối đa 4 ảnh)<input type="file" accept="image/*" multiple style="display:none" onchange="addImgs(${i},this)"></label></p><div id="tlp${i}" class="prev"></div></div>`});
+    h+='<h2>Phần IV. Tự luận (viết lời giải ra giấy, chụp toàn bộ lời giải của mỗi câu vào 1 ảnh rồi tải lên)</h2>';
+    tl.forEach((t,i)=>{h+=`<div class="c"><b>Câu ${i+1}.</b> (${TL_POINTS} điểm) ${t.q}${im(t)}<p><label class="up">📷 Chọn 1 ảnh bài làm của câu này<input type="file" accept="image/*" style="display:none" onchange="addImgs(${i},this)"></label></p><div id="tlp${i}" class="prev"></div></div>`});
   }
   h+='<button onclick="submitExam()">Nộp bài</button>';
   $("exam").innerHTML=h;typeset();window.scrollTo(0,0);
