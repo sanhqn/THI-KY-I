@@ -45,7 +45,45 @@ input[type=text]{padding:8px;border:1px solid var(--bd);border-radius:6px;backgr
 <script>
 // ====== CẤU HÌNH ======
 const N_MC=10, N_TF=2, N_SA=3;
-const SUBMIT_URL="https://script.google.com/macros/s/AKfycbzGPj5Ey-0eE_TX-2XaI_WQev8YzT67JS8sIuzvcS2c8W_4h_AgHCw2XKuJ1bRxgkbjcQ/exec"; // (tuỳ chọn) dán URL Google Apps Script Web App để nhận điểm vào Google Sheet
+const SUBMIT_URL="// Dán toàn bộ đoạn này vào Apps Script (Extensions > Apps Script) của Google Sheet nhận điểm.
+const SHEET_KQ = 'KetQua';
+const SHEET_CT = 'ChiTiet';
+// Chỉ điền nếu script KHÔNG tạo từ menu Extensions > Apps Script của Sheet (ID nằm trong link Sheet, giữa /d/ và /edit)
+const SHEET_ID = '';
+
+// Mở link /exec trên trình duyệt: thấy chữ "San sang" nghia la Web App da chay
+function doGet() { return ContentService.createTextOutput('San sang'); }
+
+function doPost(e) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000); // xếp hàng khi nhiều học sinh nộp cùng lúc
+  try {
+    const d = JSON.parse(e.postData.contents);
+    const ss = SHEET_ID ? SpreadsheetApp.openById(SHEET_ID) : SpreadsheetApp.getActive();
+    const kq = getSheet_(ss, SHEET_KQ, ['Thời gian', 'Họ tên', 'Lớp', 'Điểm /10', 'Phần I', 'Phần II', 'Phần III']);
+    const ct = getSheet_(ss, SHEET_CT, ['Thời gian', 'Họ tên', 'Lớp', 'Phần', 'Câu', 'Nội dung (rút gọn)', 'HS chọn / điền', 'Đáp án', 'Đúng=1 / Sai=0']);
+    const t = new Date();
+    kq.appendRow([t, safe_(d.name), safe_(d.cls), d.score, d.p1, d.p2, d.p3]);
+    const rows = (d.detail || []).map(r => [t, safe_(d.name), safe_(d.cls)].concat(r.map(safe_)));
+    if (rows.length) ct.getRange(ct.getLastRow() + 1, 1, rows.length, rows[0].length).setValues(rows);
+    return ContentService.createTextOutput('ok');
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function getSheet_(ss, name, head) {
+  let s = ss.getSheetByName(name);
+  if (!s) { s = ss.insertSheet(name); s.appendRow(head); s.setFrozenRows(1); }
+  return s;
+}
+
+// Chặn ô bị hiểu nhầm là công thức khi học sinh gõ dấu = + - @ ở đầu
+function safe_(v) {
+  v = String(v == null ? '' : v);
+  return /^[=+\-@]/.test(v) ? "'" + v : v;
+}
+"; // (tuỳ chọn) dán URL Google Apps Script Web App để nhận điểm vào Google Sheet
 
 // ====== NGÂN HÀNG CÂU HỎI (công thức viết bằng LaTeX, đặt giữa dấu $...$) ======
 // Trắc nghiệm: q = đề, o = 4 phương án, a = chỉ số đáp án đúng (0-3), img = hình (tuỳ chọn)
